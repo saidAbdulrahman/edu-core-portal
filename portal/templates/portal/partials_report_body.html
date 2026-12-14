@@ -1,0 +1,110 @@
+<div class="report-sheet {{ template_style }}">
+  <div class="report-header">
+    <h2>{{ report.school.name }}</h2>
+    {% if report.school.motto %}<p style="font-style:italic; font-size:0.88rem;">"{{ report.school.motto }}"</p>{% endif %}
+    {% if report.school.address %}<p style="font-size:0.85rem;">{{ report.school.address }}</p>{% endif %}
+    <p style="margin-top:0.5rem;"><strong>OFFICIAL TERMINAL EXAMINATION REPORT SHEET</strong></p>
+    <p style="font-size:0.85rem; color:var(--text-muted);">{{ report.school.current_term }}</p>
+  </div>
+
+  <div style="display:flex; gap:1.25rem; align-items:center; margin-bottom:1.5rem; padding:1rem; border:1px solid var(--border); border-radius:6px; background:#f8fafc;">
+    <div style="flex-shrink:0;">
+      {% if report.student.photo %}
+        <img
+          src="{{ report.student.photo.url }}"
+          alt="{{ report.student.user.get_full_name }}"
+          style="width:96px; height:106px; object-fit:cover; border-radius:6px; border:2px solid #94a3b8;"
+        />
+      {% else %}
+        <div style="width:96px; height:106px; border:1px dashed #94a3b8; border-radius:6px; display:flex; align-items:center; justify-content:center; text-align:center; font-size:0.75rem; color:var(--text-muted); padding:0.25rem;">
+          Student Passport Photo
+        </div>
+      {% endif %}
+    </div>
+
+    <div style="flex:1; display:grid; grid-template-columns:repeat(2, 1fr); gap:0.6rem; font-size:0.92rem;">
+      <div><strong>Student Name:</strong> {{ report.student.user.get_full_name }}</div>
+      <div><strong>Admission ID:</strong> {{ report.student.student_id }}</div>
+      <div><strong>Class:</strong> {{ report.student.school_class.name }}</div>
+      <div><strong>Position in Class:</strong> <strong style="color:var(--primary);">{{ report.class_position }}</strong></div>
+      <div><strong>Subjects Graded:</strong> {{ report.graded_count }} / {{ report.total_subjects }}</div>
+      <div><strong>Final Status:</strong> <strong>{{ report.verdict }}</strong></div>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Subject</th>
+        <th>C.A. (40)</th>
+        <th>Exam (60)</th>
+        <th>Total (100)</th>
+        <th>Grade</th>
+        <th>Remark</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in report.rows %}
+        {% if row.graded %}
+          <tr>
+            <td><strong>{{ row.subject }}</strong></td>
+            <td>{{ row.ca }}</td>
+            <td>{{ row.exam }}</td>
+            <td><strong>{{ row.total }}</strong></td>
+            <td><span class="badge {% if row.is_pass %}badge-pass{% else %}badge-fail{% endif %}">{{ row.grade }}</span></td>
+            <td>{{ row.remark }}</td>
+          </tr>
+        {% else %}
+          <tr>
+            <td>{{ row.subject }}</td>
+            <td>-</td><td>-</td><td>-</td><td>-</td>
+            <td style="color:var(--text-muted);">Pending Entry</td>
+          </tr>
+        {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="summary-strip">
+    <div>
+      <div style="font-size:0.72rem; color:var(--text-muted);">TOTAL MARKS</div>
+      <strong style="font-size:1.1rem;">{{ report.grand_total }}</strong>
+    </div>
+    <div>
+      <div style="font-size:0.72rem; color:var(--text-muted);">AVERAGE</div>
+      <strong style="font-size:1.1rem;">{{ report.average }}%</strong>
+    </div>
+    <div>
+      <div style="font-size:0.72rem; color:var(--text-muted);">CLASS POSITION</div>
+      <strong style="font-size:1rem; color:var(--primary);">{{ report.class_position }}</strong>
+    </div>
+    <div>
+      <div style="font-size:0.72rem; color:var(--text-muted);">GRADE</div>
+      <strong style="font-size:1.1rem;">{{ report.overall_grade }}</strong>
+    </div>
+    <div>
+      <div style="font-size:0.72rem; color:var(--text-muted);">VERDICT</div>
+      <strong style="font-size:0.9rem;">{{ report.verdict }}</strong>
+    </div>
+    <div style="border-left:1px solid var(--border); padding-left:0.5rem;">
+      <div style="font-size:0.72rem; color:var(--text-muted);">NEXT TERM BEGINS</div>
+      <strong style="font-size:0.85rem;">{{ report.report_meta.effective_next_term }}</strong>
+    </div>
+  </div>
+
+  <div class="remarks-section">
+    <div class="remark-box">
+      <span class="remark-label">Class Teacher's Comment:</span>
+      <div class="remark-text">{{ report.report_meta.teacher_comment|default:"&nbsp;" }}</div>
+    </div>
+    <div class="remark-box">
+      <span class="remark-label">Principal / Headteacher's Comment:</span>
+      <div class="remark-text">{{ report.report_meta.principal_comment|default:"&nbsp;" }}</div>
+    </div>
+  </div>
+
+  <div class="signatures">
+    <div class="sig-line">Class Teacher's Signature & Date</div>
+    <div class="sig-line">Principal / Headteacher's Stamp & Date</div>
+  </div>
+</div>

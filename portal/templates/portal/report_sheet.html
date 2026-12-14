@@ -1,0 +1,21 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+  <div>
+    <h3 style="border:none; margin:0;">Student Result Portal</h3>
+    <p style="font-size:0.85rem; color:var(--text-muted);">Welcome, {{ report.student.user.get_full_name }} ({{ report.student.student_id }})</p>
+  </div>
+  <div style="display:flex; gap:0.75rem; align-items:center;">
+    <form method="GET">
+      <select name="template" onchange="this.form.submit()">
+        <option value="template-classic" {% if template_style == 'template-classic' %}selected{% endif %}>Classic Template</option>
+        <option value="template-modern" {% if template_style == 'template-modern' %}selected{% endif %}>Modern Template</option>
+        <option value="template-minimal" {% if template_style == 'template-minimal' %}selected{% endif %}>Minimalist Template</option>
+      </select>
+    </form>
+    <button class="btn-secondary" onclick="window.print()">Print Report Sheet</button>
+  </div>
+</div>
+
+{% include "portal/partials_report_body.html" %}
+{% endblock %}

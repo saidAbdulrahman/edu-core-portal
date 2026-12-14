@@ -1,0 +1,114 @@
+{% extends "portal/base.html" %}
+{% block content %}
+
+<div class="card no-print">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+      <h3 style="border:none; margin:0;">{{ school.name }} — Exam Compiler</h3>
+      <p style="font-size:0.85rem; color:var(--text-muted);">Search by Student ID, record C.A. & Exam scores, and enter report remarks.</p>
+    </div>
+    <form method="GET" style="display:flex; gap:0.5rem; align-items:center;">
+      <input type="hidden" name="school_id" value="{{ school.id }}" />
+      <input type="text" name="search_id" value="{{ search_id }}" placeholder="Find Student by ID..." style="width:220px;" />
+      <button type="submit" class="btn-outline-dark btn-sm">Find</button>
+    </form>
+  </div>
+</div>
+
+{% if active_student %}
+<div class="grid-2 no-print">
+  <!-- 1. Score Entry -->
+  <div class="card">
+    <h3>1. Enter C.A. & Exam Scores</h3>
+    <form method="GET" style="margin-bottom:1rem;">
+      <input type="hidden" name="school_id" value="{{ school.id }}" />
+      <label>Select Student</label>
+      <select name="student_id" onchange="this.form.submit()">
+        {% for st in students %}
+          <option value="{{ st.student_id }}" {% if st.student_id == active_student.student_id %}selected{% endif %}>
+            {{ st.student_id }} — {{ st.user.get_full_name }} ({{ st.school_class.name }})
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+
+    <form method="POST" action="{% url 'save_score' %}">
+      {% csrf_token %}
+      <input type="hidden" name="student_id" value="{{ active_student.student_id }}" />
+      <div class="form-group">
+        <label>Select Subject</label>
+        <select name="subject_id" required>
+          {% for sub in subjects %}
+            <option value="{{ sub.id }}">{{ sub.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="grid-2" style="gap:0.75rem;">
+        <div class="form-group">
+          <label>C.A. Score (Max 40)</label>
+          <input type="number" name="ca_score" min="0" max="40" required />
+        </div>
+        <div class="form-group">
+          <label>Exam Score (Max 60)</label>
+          <input type="number" name="exam_score" min="0" max="60" required />
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">Save & Auto-Compile Score</button>
+    </form>
+
+    <!-- Upload / Replace Student Photo -->
+    <form method="POST" action="{% url 'upload_student_photo' active_student.student_id %}" enctype="multipart/form-data" style="margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--border);">
+      {% csrf_token %}
+      <label>Upload / Replace Student Passport Photo</label>
+      <div style="display:flex; gap:0.5rem;">
+        <input type="file" name="photo" accept="image/*" required />
+        <button type="submit" class="btn-outline-dark btn-sm">Upload</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- 2. Comments, Next Term & Template -->
+  <div class="card">
+    <h3>2. Comments, Next Term & Template</h3>
+    <form method="POST" action="{% url 'save_remarks' %}">
+      {% csrf_token %}
+      <input type="hidden" name="student_id" value="{{ active_student.student_id }}" />
+      <div class="form-group">
+        <label>Class Teacher's Comment</label>
+        <textarea name="teacher_comment">{{ report.report_meta.teacher_comment }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Principal / Headteacher's Comment</label>
+        <textarea name="principal_comment">{{ report.report_meta.principal_comment }}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Next Term Begins (On Report)</label>
+        <input type="text" name="next_term_override" value="{{ report.report_meta.effective_next_term }}" />
+      </div>
+      <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+        <button type="submit" class="btn-primary">Save Comments</button>
+        <button type="button" class="btn-secondary" onclick="window.print()">Print Report Sheet</button>
+      </div>
+    </form>
+
+    <form method="GET" style="margin-top:1rem;">
+      <input type="hidden" name="school_id" value="{{ school.id }}" />
+      <input type="hidden" name="student_id" value="{{ active_student.student_id }}" />
+      <label>Switch Report Layout Template</label>
+      <select name="template" onchange="this.form.submit()">
+        <option value="template-classic" {% if template_style == 'template-classic' %}selected{% endif %}>Template 1: Classic Academic</option>
+        <option value="template-modern" {% if template_style == 'template-modern' %}selected{% endif %}>Template 2: Modern Emerald</option>
+        <option value="template-minimal" {% if template_style == 'template-minimal' %}selected{% endif %}>Template 3: Minimalist Print</option>
+      </select>
+    </form>
+  </div>
+</div>
+
+{% include "portal/partials_report_body.html" %}
+
+{% else %}
+<div class="card">
+  <p>No students enrolled in this school yet. Ask the Administrator to enroll students.</p>
+</div>
+{% endif %}
+{% endblock %}

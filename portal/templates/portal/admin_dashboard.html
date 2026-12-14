@@ -1,0 +1,268 @@
+{% extends "portal/base.html" %}
+{% block content %}
+
+<!-- 1. CREATE NEW SCHOOL & SWITCH ACTIVE SCHOOL -->
+<div class="grid-2">
+  <div class="card">
+    <h3>Create New School</h3>
+    <form method="POST" action="{% url 'add_school' %}">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>School Name</label>
+        <input type="text" name="name" placeholder="e.g., EduCore International Academy, Abuja" required />
+      </div>
+      <div class="grid-2" style="gap: 0.75rem;">
+        <div class="form-group">
+          <label>School Motto</label>
+          <input type="text" name="motto" placeholder="e.g., Knowledge & Character" />
+        </div>
+        <div class="form-group">
+          <label>Next Term Begins Date</label>
+          <input type="text" name="next_term_begins" placeholder="e.g., Monday, Jan 11, 2027" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>School Address</label>
+        <input type="text" name="address" placeholder="e.g., Plot 14, Maitama District, Abuja" />
+      </div>
+      <button type="submit" class="btn-primary">Create School</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Active School Switcher & Term Settings</h3>
+    {% if schools %}
+      <form method="GET" style="margin-bottom: 1rem;">
+        <label>Select School to Manage</label>
+        <select name="school_id" onchange="this.form.submit()">
+          {% for s in schools %}
+            <option value="{{ s.id }}" {% if active_school and s.id == active_school.id %}selected{% endif %}>
+              {{ s.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+
+      {% if active_school %}
+        <form method="POST" action="{% url 'update_school_term' active_school.id %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label>Current Session & Term</label>
+            <input type="text" name="current_term" value="{{ active_school.current_term }}" required />
+          </div>
+          <div class="form-group">
+            <label>Next Term Begins (Resumption Date)</label>
+            <input type="text" name="next_term_begins" value="{{ active_school.next_term_begins }}" required />
+          </div>
+          <button type="submit" class="btn-secondary">Update Term Settings</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <p style="color: var(--text-muted);">Create your first school on the left to begin adding classes, subjects, teachers, and students.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if active_school %}
+<div class="grid-4" style="margin-bottom: 1.5rem;">
+  <div class="card"><strong>School:</strong> {{ active_school.name }}</div>
+  <div class="card"><strong>Classes:</strong> {{ classes.count }}</div>
+  <div class="card"><strong>Teachers:</strong> {{ teachers.count }}</div>
+  <div class="card"><strong>Students:</strong> {{ students.count }}</div>
+</div>
+
+<div class="grid-2">
+  <!-- 2. ADD CLASS -->
+  <div class="card">
+    <h3>Add Class ({{ active_school.name }})</h3>
+    <form method="POST" action="{% url 'add_class' %}">
+      {% csrf_token %}
+      <input type="hidden" name="school_id" value="{{ active_school.id }}" />
+      <div class="form-group">
+        <label>Class Name</label>
+        <input type="text" name="name" placeholder="e.g., SS 2 Science, JSS 1A" required />
+      </div>
+      <button type="submit" class="btn-primary">Add Class</button>
+    </form>
+    <div style="margin-top: 1rem;">
+      <strong>Existing Classes:</strong>
+      {% for c in classes %}
+        <span class="badge" style="background: var(--primary-bg); color: var(--primary); margin: 0.2rem;">{{ c.name }}</span>
+      {% empty %}
+        <span style="color: var(--text-muted); font-size: 0.85rem;">None yet.</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 3. ADD OR DELETE SUBJECTS -->
+  <div class="card">
+    <h3>Add / Delete Subjects</h3>
+    <form method="POST" action="{% url 'add_subject' %}" style="display:flex; gap:0.5rem;">
+      {% csrf_token %}
+      <input type="hidden" name="school_id" value="{{ active_school.id }}" />
+      <input type="text" name="name" placeholder="e.g., Mathematics" required />
+      <button type="submit" class="btn-primary">Add</button>
+    </form>
+    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:1rem;">
+      {% for sub in subjects %}
+        <form method="POST" action="{% url 'delete_subject' sub.id %}" style="display:inline;">
+          {% csrf_token %}
+          <span class="badge" style="background: var(--primary-bg); color: var(--primary); padding: 0.35rem 0.75rem;">
+            {{ sub.name }}
+            <button type="submit" style="background:none; color:var(--danger); padding:0 0 0 0.4rem; font-size:0.95rem;" title="Delete Subject">&times;</button>
+          </span>
+        </form>
+      {% empty %}
+        <span style="color: var(--text-muted); font-size: 0.85rem;">No subjects added yet.</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- 4. REGISTER TEACHER WITH PASSWORD -->
+  <div class="card">
+    <h3>Add Teacher & Login Password</h3>
+    <form method="POST" action="{% url 'add_teacher' %}">
+      {% csrf_token %}
+      <input type="hidden" name="school_id" value="{{ active_school.id }}" />
+      <div class="form-group">
+        <label>Teacher Full Name</label>
+        <input type="text" name="full_name" placeholder="e.g., Mr. David Adeyemi" required />
+      </div>
+      <div class="grid-2" style="gap: 0.75rem;">
+        <div class="form-group">
+          <label>Teacher Login ID</label>
+          <input type="text" name="teacher_id" placeholder="e.g., TCH-01" required />
+        </div>
+        <div class="form-group">
+          <label>Login Password</label>
+          <input type="text" name="password" placeholder="e.g., teach01" required />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Primary Subject</label>
+        <select name="subject_id">
+          {% for sub in subjects %}
+            <option value="{{ sub.id }}">{{ sub.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn-primary">Register Teacher</button>
+    </form>
+  </div>
+
+  <!-- 5. ENROLL STUDENT WITH PHOTO & INDIVIDUAL PASSWORD -->
+  <div class="card">
+    <h3>Enroll Student, Photo & Password</h3>
+    <form method="POST" action="{% url 'add_student' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <input type="hidden" name="school_id" value="{{ active_school.id }}" />
+      <div class="form-group">
+        <label>Student Full Name</label>
+        <input type="text" name="full_name" placeholder="e.g., Zainab Musa" required />
+      </div>
+      <div class="grid-2" style="gap: 0.75rem;">
+        <div class="form-group">
+          <label>Student ID (Login ID)</label>
+          <input type="text" name="student_id" placeholder="e.g., STU-101" required />
+        </div>
+        <div class="form-group">
+          <label>Individual Password</label>
+          <input type="text" name="password" placeholder="e.g., pass101" required />
+        </div>
+      </div>
+      <div class="grid-2" style="gap: 0.75rem;">
+        <div class="form-group">
+          <label>Assign Class</label>
+          <select name="class_id" required>
+            {% for cls in classes %}
+              <option value="{{ cls.id }}">{{ cls.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Passport Photo (Optional)</label>
+          <input type="file" name="photo" accept="image/*" />
+        </div>
+      </div>
+      <button type="submit" class="btn-primary">Enroll Student</button>
+    </form>
+  </div>
+</div>
+
+<!-- TEACHERS DIRECTORY -->
+<div class="card">
+  <h3>Registered Teachers ({{ active_school.name }})</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Teacher ID</th>
+        <th>Full Name</th>
+        <th>Primary Subject</th>
+        <th>Password</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in teachers %}
+        <tr>
+          <td><strong>{{ t.teacher_id }}</strong></td>
+          <td>{{ t.user.get_full_name }}</td>
+          <td>{{ t.primary_subject.name|default:"-" }}</td>
+          <td><code>{{ t.raw_password_hint }}</code></td>
+          <td>
+            <form method="POST" action="{% url 'delete_teacher' t.id %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn-danger btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No teachers registered yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- STUDENTS DIRECTORY WITH ID SEARCH BAR -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+    <h3 style="border:none; margin:0;">Enrolled Students ({{ active_school.name }})</h3>
+    <form method="GET" style="display:flex; gap:0.5rem;">
+      <input type="hidden" name="school_id" value="{{ active_school.id }}" />
+      <input type="text" name="q" value="{{ student_query }}" placeholder="Search student by ID (e.g., STU-101)..." style="width:260px;" />
+      <button type="submit" class="btn-outline-dark btn-sm">Search</button>
+    </form>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>Student ID</th>
+        <th>Full Name</th>
+        <th>Class</th>
+        <th>Individual Password</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for st in students %}
+        <tr>
+          <td><strong>{{ st.student_id }}</strong></td>
+          <td>{{ st.user.get_full_name }}</td>
+          <td>{{ st.school_class.name }}</td>
+          <td><code>{{ st.raw_password_hint }}</code></td>
+          <td style="display:flex; gap:0.5rem;">
+            <a href="{% url 'teacher_dashboard' %}?school_id={{ active_school.id }}&student_id={{ st.student_id }}" class="btn btn-outline-dark btn-sm">Compile Report</a>
+            <form method="POST" action="{% url 'delete_student' st.id %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit" class="btn-danger btn-sm">Remove</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5" style="text-align:center; color:var(--text-muted);">No students found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
