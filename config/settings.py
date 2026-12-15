@@ -23,14 +23,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-_w=vtn!3)rmk)bhkqo=g^p7v^dx3qu5mk5+pompeh2_ezk8*o-'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = [True]
 
-ALLOWED_HOSTS = [
-    'localhost',
-    '127.0.0.1',
-    'edu-core-portal-5.onrender.com',
-    '.onrender.com',
-]
+ALLOWED_HOSTS = ['*']
 
 # Required for HTTPS login & form POST requests on Render
 CSRF_TRUSTED_ORIGINS = [
